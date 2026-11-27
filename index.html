@@ -1,0 +1,868 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Verdienstzähler">
+
+<title>Verdienstzähler</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101522;
+  --panel: #1a2233;
+  --text: #f5f7fb;
+  --muted: #aab5c8;
+  --accent: #70e1b5;
+  --line: #334058;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  padding:
+    max(18px, env(safe-area-inset-top))
+    16px
+    max(24px, env(safe-area-inset-bottom));
+
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    #24334d 0%,
+    var(--bg) 55%
+  );
+
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont,
+    "SF Pro Display", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  padding: 14px 0 22px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+h1 {
+  margin: 8px 0 5px;
+  font-size: clamp(26px, 7vw, 34px);
+  letter-spacing: -.04em;
+}
+
+.sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.display {
+  background: linear-gradient(145deg, #202c42, #182133);
+  border: 1px solid #3a4964;
+  border-radius: 26px;
+  padding: 26px 16px 22px;
+  text-align: center;
+  box-shadow: 0 18px 55px #0005;
+}
+
+.display-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#amount {
+  margin: 12px 0 7px;
+  color: var(--accent);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.065em;
+  font-size: clamp(42px, 12vw, 66px);
+  line-height: 1.08;
+  white-space: nowrap;
+}
+
+#rate {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+button {
+  min-height: 56px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: .42;
+}
+
+#start {
+  background: var(--accent);
+  color: #09251e;
+}
+
+#reset {
+  background: #202b40;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.settings {
+  background: #171f2f;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 19px;
+  display: grid;
+  gap: 16px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+input, select {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 13px;
+  border: 1px solid #40506b;
+  background: #222d41;
+  color: var(--text);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: var(--accent);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.stat .k {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.stat .v {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 15px 3px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+#message {
+  min-height: 18px;
+  margin: 10px 2px 0;
+  color: #ff8e8e;
+  font-size: 12px;
+}
+
+@media (max-width: 360px) {
+  body {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .settings {
+    padding: 15px;
+  }
+
+  .controls {
+    gap: 9px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="app">
+
+<header>
+  <div class="eyebrow">
+    Dein persönlicher Live-Zähler
+  </div>
+
+  <h1>Verdienstzähler</h1>
+
+  <p class="sub" id="monthLabel">
+    Dein Verdienst – live berechnet
+  </p>
+</header>
+
+<section class="display" aria-live="polite">
+
+  <div class="display-label">
+    Seit dem Start verdient
+  </div>
+
+  <div id="amount">0,00 €</div>
+
+  <div id="rate">
+    Bereit zum Start
+  </div>
+
+</section>
+
+<div class="controls">
+
+  <button id="start" type="button">
+    ▶ START
+  </button>
+
+  <button id="reset" type="button">
+    ↺ ZURÜCKSETZEN
+  </button>
+
+</div>
+
+<section class="settings">
+
+  <h2 class="section-title">
+    Deine Angaben
+  </h2>
+
+  <div class="field">
+
+    <label for="salary">
+      Monatsgehalt in Euro
+    </label>
+
+    <input
+      id="salary"
+      type="number"
+      inputmode="decimal"
+      min="0.01"
+      step="0.01"
+      placeholder="z. B. 3000"
+    >
+
+  </div>
+
+  <div class="field">
+
+    <label for="state">
+      Bundesland
+    </label>
+
+    <select id="state">
+
+      <option value="BW">Baden-Württemberg</option>
+      <option value="BY">Bayern</option>
+      <option value="BE">Berlin</option>
+      <option value="BB">Brandenburg</option>
+      <option value="HB">Bremen</option>
+      <option value="HH">Hamburg</option>
+      <option value="HE">Hessen</option>
+      <option value="MV">Mecklenburg-Vorpommern</option>
+      <option value="NI">Niedersachsen</option>
+      <option value="NW">Nordrhein-Westfalen</option>
+      <option value="RP">Rheinland-Pfalz</option>
+      <option value="SL">Saarland</option>
+      <option value="SN" selected>Sachsen</option>
+      <option value="ST">Sachsen-Anhalt</option>
+      <option value="SH">Schleswig-Holstein</option>
+      <option value="TH">Thüringen</option>
+
+    </select>
+
+  </div>
+
+  <div class="field">
+
+    <label for="hours">
+      Arbeitsstunden pro Arbeitstag
+    </label>
+
+    <select id="hours">
+
+      <option value="4">4 Stunden</option>
+      <option value="5">5 Stunden</option>
+      <option value="6">6 Stunden</option>
+      <option value="7">7 Stunden</option>
+      <option value="7.5">7,5 Stunden</option>
+      <option value="8" selected>8 Stunden</option>
+      <option value="8.5">8,5 Stunden</option>
+      <option value="9">9 Stunden</option>
+      <option value="10">10 Stunden</option>
+      <option value="12">12 Stunden</option>
+
+    </select>
+
+  </div>
+
+</section>
+
+<section class="stats">
+
+  <div class="stat">
+    <div class="k">Arbeitstage im Monat</div>
+    <div class="v" id="workdays">–</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">Monatliche Arbeitszeit</div>
+    <div class="v" id="monthlyHours">–</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">Verdienst pro Stunde</div>
+    <div class="v" id="hourly">–</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">Zeit pro verdientem Cent</div>
+    <div class="v" id="centTime">–</div>
+  </div>
+
+</section>
+
+<p id="message" role="status"></p>
+
+<p class="note">
+  Berechnung für den gesamten ausgewählten Kalendermonat:
+  Montag bis Freitag abzüglich gesetzlicher Feiertage des
+  Bundeslandes. Der Zähler läuft ab START als fortlaufende
+  Arbeitszeit-Simulation und zählt die verstrichene Zeit
+  seit dem Start.
+
+  Bei Bayern hängt Mariä Himmelfahrt zusätzlich von der
+  Gemeinde ab. In Sachsen gilt Fronleichnam nur in
+  bestimmten Gemeinden.
+</p>
+
+</main>
+
+<script>
+(() => {
+
+const $ = id => document.getElementById(id);
+
+const stateEl = $('state');
+const salaryEl = $('salary');
+const hoursEl = $('hours');
+
+const startBtn = $('start');
+const resetBtn = $('reset');
+
+let running = false;
+let startedAt = 0;
+let accumulatedMs = 0;
+let raf = null;
+let monthKey = '';
+
+
+// Berechnung des Ostersonntags
+function easterSunday(year) {
+
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19*a+b-d-g+15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32+2*e+2*i-h-k) % 7;
+  const m = Math.floor((a+11*h+22*l)/451);
+
+  const month = Math.floor(
+    (h+l-7*m+114)/31
+  );
+
+  const day = ((h+l-7*m+114)%31)+1;
+
+  return new Date(year, month-1, day);
+}
+
+
+function dateKey(d) {
+
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+}
+
+
+function addDays(date, n) {
+
+  const d = new Date(date);
+  d.setDate(d.getDate()+n);
+
+  return d;
+
+}
+
+
+// Gesetzliche Feiertage
+function holidays(year, state) {
+
+  const easter = easterSunday(year);
+  const map = new Map();
+
+  const add = (date, name) =>
+    map.set(dateKey(date), name);
+
+  const fixed = (m,d,name) =>
+    add(new Date(year,m-1,d),name);
+
+
+  // Bundesweite Feiertage
+
+  fixed(1,1,'Neujahr');
+
+  add(addDays(easter,-2),'Karfreitag');
+
+  add(addDays(easter,1),'Ostermontag');
+
+  fixed(5,1,'Tag der Arbeit');
+
+  add(addDays(easter,39),'Christi Himmelfahrt');
+
+  add(addDays(easter,50),'Pfingstmontag');
+
+  fixed(10,3,'Tag der Deutschen Einheit');
+
+  fixed(12,25,'1. Weihnachtstag');
+
+  fixed(12,26,'2. Weihnachtstag');
+
+
+  // Heilige Drei Könige
+
+  if (['BW','BY','ST'].includes(state)) {
+    fixed(1,6,'Heilige Drei Könige');
+  }
+
+
+  // Internationaler Frauentag
+
+  if (['BE','MV'].includes(state)) {
+    fixed(3,8,'Internationaler Frauentag');
+  }
+
+
+  // Reformationstag
+
+  if (['BB','MV','SN','ST','TH','HB','HH','NI','SH'].includes(state)) {
+    fixed(10,31,'Reformationstag');
+  }
+
+
+  // Fronleichnam
+
+  if (['BW','BY','HE','NW','RP','SL'].includes(state)) {
+    add(addDays(easter,60),'Fronleichnam');
+  }
+
+
+  // Allerheiligen
+
+  if (['BW','BY','NW','RP','SL'].includes(state)) {
+    fixed(11,1,'Allerheiligen');
+  }
+
+
+  // Buß- und Bettag in Sachsen
+
+  if (state === 'SN') {
+
+    const d = new Date(year,10,22);
+
+    while (d.getDay() !== 3) {
+      d.setDate(d.getDate()-1);
+    }
+
+    add(d,'Buß- und Bettag');
+
+  }
+
+
+  // Weltkindertag in Thüringen
+
+  if (state === 'TH') {
+    fixed(9,20,'Weltkindertag');
+  }
+
+
+  // Mariä Himmelfahrt
+
+  if (state === 'SL') {
+    fixed(8,15,'Mariä Himmelfahrt');
+  }
+
+  if (state === 'BY') {
+    fixed(8,15,'Mariä Himmelfahrt');
+  }
+
+  return map;
+
+}
+
+
+// Arbeitstage des Monats berechnen
+function countWorkdays(year, month, state) {
+
+  const holidayMap = holidays(year,state);
+
+  const days = new Date(
+    year,month+1,0
+  ).getDate();
+
+  let count = 0;
+
+  for (let day=1; day<=days; day++) {
+
+    const d = new Date(year,month,day);
+    const weekday = d.getDay();
+
+    if (
+      weekday !== 0 &&
+      weekday !== 6 &&
+      !holidayMap.has(dateKey(d))
+    ) {
+      count++;
+    }
+
+  }
+
+  return count;
+
+}
+
+
+// Euroformat
+function money(value) {
+
+  return new Intl.NumberFormat(
+    'de-DE',
+    {
+      style:'currency',
+      currency:'EUR'
+    }
+  ).format(value);
+
+}
+
+
+// Berechnungsgrundlagen
+function getConfig() {
+
+  const salary = Number(
+    String(salaryEl.value).replace(',','.')
+  );
+
+  const hours = Number(hoursEl.value);
+
+  const now = new Date();
+
+  const days = countWorkdays(
+    now.getFullYear(),
+    now.getMonth(),
+    stateEl.value
+  );
+
+  return {
+
+    salary,
+    hours,
+    days,
+
+    monthlySeconds:
+      days * hours * 3600,
+
+    valid:
+      Number.isFinite(salary) &&
+      salary > 0 &&
+      days > 0 &&
+      hours > 0
+
+  };
+
+}
+
+
+// Statistiken anzeigen
+function renderStats() {
+
+  const now = new Date();
+
+  const key =
+    `${now.getFullYear()}-${now.getMonth()}`;
+
+  if (key !== monthKey) {
+
+    monthKey = key;
+    resetTimer();
+
+  }
+
+  $('monthLabel').textContent =
+    new Intl.DateTimeFormat(
+      'de-DE',
+      {
+        month:'long',
+        year:'numeric'
+      }
+    ).format(now);
+
+
+  const c = getConfig();
+
+  $('workdays').textContent =
+    String(c.days);
+
+  $('monthlyHours').textContent =
+    `${(c.days*c.hours).toLocaleString('de-DE')} Std.`;
+
+  $('hourly').textContent =
+    c.valid
+      ? money(c.salary/(c.days*c.hours))
+      : '–';
+
+
+  const secondsPerCent =
+    c.valid
+      ? (c.monthlySeconds*0.01/c.salary)
+      : 0;
+
+  $('centTime').textContent =
+    c.valid
+      ? formatDuration(secondsPerCent)
+      : '–';
+
+
+  $('message').textContent =
+    c.valid
+      ? ''
+      : 'Bitte gib ein gültiges Monatsgehalt größer als 0 € ein.';
+
+  updateDisplay();
+
+}
+
+
+// Zeitformat
+function formatDuration(seconds) {
+
+  if (seconds < 60) {
+
+    return `${seconds.toFixed(2).replace('.',',')} s`;
+
+  }
+
+  const mins = Math.floor(seconds/60);
+  const secs = Math.round(seconds%60);
+
+  return `${mins} Min. ${secs} s`;
+
+}
+
+
+// Vergangene Zeit
+function elapsed() {
+
+  return accumulatedMs +
+    (running ? performance.now()-startedAt : 0);
+
+}
+
+
+// Hauptanzeige aktualisieren
+function updateDisplay() {
+
+  const c = getConfig();
+
+  const earned = c.valid
+    ? (elapsed()/1000) *
+      (c.salary/c.monthlySeconds)
+    : 0;
+
+
+  // Anzeige steigt centgenau
+  $('amount').textContent =
+    money(Math.floor(earned*100+1e-8)/100);
+
+
+  $('rate').textContent =
+    c.valid
+      ? `${money(c.salary/c.monthlySeconds)} pro Sekunde · ${running?'Zähler läuft':'Zähler pausiert'}`
+      : 'Bitte Gehalt eingeben';
+
+
+  startBtn.textContent =
+    running ? 'Ⅱ PAUSE' : '▶ START';
+
+}
+
+
+// Animation
+function tick() {
+
+  updateDisplay();
+
+  if (running) {
+    raf = requestAnimationFrame(tick);
+  }
+
+}
+
+
+// Zurücksetzen
+function resetTimer() {
+
+  running = false;
+  accumulatedMs = 0;
+  startedAt = 0;
+
+  if (raf) {
+    cancelAnimationFrame(raf);
+  }
+
+  raf = null;
+
+  updateDisplay();
+
+}
+
+
+// START und PAUSE
+startBtn.addEventListener('click',()=>{
+
+  const c = getConfig();
+
+  if (!c.valid) {
+
+    renderStats();
+    salaryEl.focus();
+    return;
+
+  }
+
+  if (running) {
+
+    accumulatedMs = elapsed();
+    running = false;
+
+    if (raf) {
+      cancelAnimationFrame(raf);
+    }
+
+    raf = null;
+
+    updateDisplay();
+
+  } else {
+
+    running = true;
+    startedAt = performance.now();
+
+    tick();
+
+  }
+
+});
+
+
+// Zurücksetzen
+resetBtn.addEventListener(
+  'click',
+  resetTimer
+);
+
+
+// Einstellungen aktualisieren
+[salaryEl,stateEl,hoursEl].forEach(el => {
+
+  el.addEventListener(
+    'input',
+    renderStats
+  );
+
+});
+
+
+// Initialisierung
+renderStats();
+
+
+// Monat regelmäßig überprüfen
+setInterval(renderStats,60000);
+
+})();
+</script>
+
+</body>
+</html>
